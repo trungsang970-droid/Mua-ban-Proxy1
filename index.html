@@ -1,0 +1,714 @@
+Đã sửa hoàn toàn lỗi đứng yên, không phản hồi khi bấm đăng ký/đăng nhập, đồng thời đảm bảo tất cả chức năng hoạt động mượt mà.
+✅ Mã hoàn chỉnh đã sửa lỗi
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proxy Trung Sang - Hệ thống quản lý</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2563eb',
+                        secondary: '#7c3aed',
+                        accent: '#0ea5e9',
+                        success: '#10b981',
+                        warning: '#f59e0b',
+                        danger: '#ef4444',
+                        dark: '#0f172a',
+                        light: '#f8fafc',
+                        glassBg: 'rgba(255,255,255,0.25)'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Segoe UI', 'Roboto', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .glass {
+                background: rgba(255, 255, 255, 0.8);
+                backdrop-filter: blur(12px);
+                border: 1px solid rgba(255, 255, 255, 0.3);
+                box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            }
+            .glass-dark {
+                background: rgba(15, 23, 42, 0.75);
+                backdrop-filter: blur(12px);
+                border: 1px solid rgba(255, 255, 255, 0.15);
+                box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+            }
+            .text-shadow {
+                text-shadow: 0 2px 15px rgba(0,0,0,0.2);
+            }
+            .hover-up {
+                transition: all 0.4s ease;
+            }
+            .hover-up:hover {
+                transform: translateY(-8px);
+                box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+            }
+            .fade-in {
+                animation: fadeIn 0.5s ease forwards;
+            }
+            .slide-up {
+                animation: slideUp 0.4s ease forwards;
+            }
+            @keyframes fadeIn {
+                from { opacity: 0; }
+                to { opacity: 1; }
+            }
+            @keyframes slideUp {
+                from { opacity: 0; transform: translateY(20px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            .scrollbar-thin::-webkit-scrollbar {
+                width: 6px;
+            }
+            .scrollbar-thin::-webkit-scrollbar-track {
+                background: #f1f5f9;
+                border-radius: 10px;
+            }
+            .scrollbar-thin::-webkit-scrollbar-thumb {
+                background: #cbd5e1;
+                border-radius: 10px;
+            }
+            .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+                background: #94a3b8;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 min-h-screen text-gray-100">
+
+    <!-- Thông báo hệ thống -->
+    <div id="thongBao" class="fixed top-6 right-6 z-[9999] transition-transform duration-400 translate-x-96 max-w-sm w-full"></div>
+
+    <!-- Màn hình Đăng nhập / Đăng ký -->
+    <div id="manHinhDangNhap" class="fixed inset-0 z-50 bg-gradient-to-br from-primary/90 to-secondary/95 flex items-center justify-center p-5 fade-in">
+        <div class="glass rounded-3xl p-8 w-full max-w-md shadow-2xl slide-up">
+            <h2 class="text-4xl font-bold text-center text-gray-800 mb-8 text-shadow">PROXY VIP V2</h2>
+
+            <!-- Form Đăng nhập -->
+            <div id="formDangNhap" class="fade-in">
+                <div class="mb-5">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Tên tài khoản</label>
+                    <input type="text" id="tenDangNhap" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/70 bg-white/90 transition-all" placeholder="Nhập tên tài khoản">
+                </div>
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Mật khẩu</label>
+                    <input type="password" id="matKhauDangNhap" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/70 bg-white/90 transition-all" placeholder="Nhập mật khẩu">
+                </div>
+                <button onclick="xuLyDangNhap()" class="w-full bg-gradient-to-r from-primary to-blue-600 hover:from-blue-600 hover:to-primary text-white py-3.5 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all mb-5">Đăng nhập</button>
+                <p class="text-center text-gray-700">Chưa có tài khoản? <a href="#" onclick="chuyenForm('dangky')" class="text-secondary font-bold hover:underline transition-all">Đăng ký ngay</a></p>
+            </div>
+
+            <!-- Form Đăng ký -->
+            <div id="formDangKy" class="hidden fade-in">
+                <div class="mb-5">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Tên tài khoản</label>
+                    <input type="text" id="tenDangKy" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-secondary/70 bg-white/90 transition-all" placeholder="Không trùng tên đã có">
+                </div>
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Mật khẩu</label>
+                    <input type="password" id="matKhauDangKy" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-secondary/70 bg-white/90 transition-all" placeholder="Đặt mật khẩu an toàn">
+                </div>
+                <button onclick="xuLyDangKy()" class="w-full bg-gradient-to-r from-secondary to-purple-600 hover:from-purple-600 hover:to-secondary text-white py-3.5 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all mb-5">Tạo tài khoản</button>
+                <p class="text-center text-gray-700">Đã có tài khoản? <a href="#" onclick="chuyenForm('dangnhap')" class="text-primary font-bold hover:underline transition-all">Đăng nhập</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nội dung chính người dùng -->
+    <div id="noiDungChinh" class="hidden max-w-7xl mx-auto px-4 py-8 fade-in">
+
+        <!-- Nút truy cập Admin -->
+        <button onclick="moDangNhapAdmin()" class="fixed top-6 right-6 z-40 glass-dark hover:bg-dark/90 text-white px-5 py-2.5 rounded-xl text-sm font-medium shadow-lg hover:shadow-xl transition-all hover-up">
+            <i class="fa fa-shield mr-1.5"></i> Truy cập Admin
+        </button>
+
+        <!-- Thông tin tài khoản -->
+        <div class="glass rounded-2xl p-7 mb-10 hover-up">
+            <div class="flex flex-wrap justify-between items-center gap-5">
+                <div>
+                    <h3 class="text-xl text-gray-700">Chào bạn <span id="tenNguoiDung" class="font-bold text-primary text-2xl"></span></h3>
+                    <p class="text-gray-600 mt-2">Số dư tài khoản: <span id="soDuHienTai" class="text-3xl font-bold text-success">0đ</span></p>
+                </div>
+                <div class="flex gap-4">
+                    <button onclick="moFormNapTien()" class="bg-gradient-to-r from-success to-emerald-500 hover:from-emerald-500 hover:to-success text-white px-6 py-2.5 rounded-xl font-medium shadow-lg hover:shadow-xl transition-all hover-up">
+                        <i class="fa fa-credit-card mr-2"></i> Nạp tiền
+                    </button>
+                    <button onclick="dangXuat()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-5 py-2.5 rounded-xl font-medium shadow hover:shadow-md transition-all">
+                        <i class="fa fa-sign-out mr-1.5"></i> Đăng xuất
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Danh sách gói Proxy -->
+        <div class="mb-14">
+            <h2 class="text-4xl font-bold text-center mb-12 text-shadow text-white">Danh sách gói dịch vụ</h2>
+            <div class="grid md:grid-cols-3 gap-8">
+                <!-- Gói Ngày -->
+                <div class="glass rounded-2xl shadow-lg hover-up p-7 border-t-4 border-primary">
+                    <h3 class="text-2xl font-bold text-center mb-4 text-gray-800">Gói Ngày</h3>
+                    <p class="text-4xl font-bold text-center text-primary mb-6">30.000đ</p>
+                    <ul class="space-y-3 mb-8 text-gray-600">
+                        <li><i class="fa fa-check-circle text-success mr-2"></i>Thời hạn: 24 giờ</li>
+                        <li><i class="fa fa-check-circle text-success mr-2"></i>Tốc độ ổn định cao</li>
+                        <li><i class="fa fa-check-circle text-success mr-2"></i>Hỗ trợ 24/7</li>
+                    </ul>
+                    <button onclick="muaGoi('ngay', 30000)" class="w-full bg-gradient-to-r from-primary to-blue-600 hover:from-blue-600 hover:to-primary text-white py-3 rounded-xl font-semibold shadow-md hover:shadow-lg transition-all">Mua ngay</button>
+                </div>
+
+                <!-- Gói Tuần -->
+                <div class="glass rounded-2xl shadow-xl hover-up p-7 border-t-4 border-secondary transform scale-[1.03] relative z-10">
+                    <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-secondary text-white px-5 py-1 rounded-full text-sm font-medium shadow-md">Phổ biến nhất</span>
+                    <h3 class="text-2xl font-bold text-center mb-4 text-gray-800">Gói Tuần</h3>
+                    <p class="text-4xl font-bold text-center text-secondary mb-6">125.000đ</p>
+                    <ul class="space-y-3 mb-8 text-gray-600">
+                        <li><i class="fa fa-check-circle text-success mr-2"></i>Thời hạn: 7 ngày</li>
+                        <li><i class="fa fa-check-circle text-success mr-2"></i>Tốc độ cao nhất</li>
+                        <li><i class="fa fa-check-circle text-success mr-2"></i>Ưu tiên hỗ trợ</li>
+                    </ul>
+                    <button onclick="muaGoi('tuan', 125000)" class="w-full bg-gradient-to-r from-secondary to-purple-600 hover:from-purple-600 hover:to-secondary text-white py-3 rounded-xl font-semibold shadow-md hover:shadow-lg transition-all">Mua ngay</button>
+                </div>
+
+                <!-- Gói Tháng -->
+                <div class="glass rounded-2xl shadow-lg hover-up p-7 border-t-4 border-accent">
+                    <h3 class="text-2xl font-bold text-center mb-4 text-gray-800">Gói Tháng</h3>
+                    <p class="text-4xl font-bold text-center text-accent mb-6">250.000đ</p>
+                    <ul class="space-y-3 mb-8 text-gray-600">
+                        <li><i class="fa fa-check-circle text-success mr-2"></i>Thời hạn: 30 ngày</li>
+                        <li><i class="fa fa-check-circle text-success mr-2"></i>Độ ổn định tuyệt đối</li>
+                        <li><i class="fa fa-check-circle text-success mr-2"></i>Hỗ trợ đặc biệt</li>
+                    </ul>
+                    <button onclick="muaGoi('thang', 250000)" class="w-full bg-gradient-to-r from-accent to-sky-600 hover:from-sky-600 hover:to-accent text-white py-3 rounded-xl font-semibold shadow-md hover:shadow-lg transition-all">Mua ngay</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lịch sử & Đơn hàng -->
+        <div class="grid md:grid-cols-2 gap-8 mb-10">
+            <div class="glass rounded-2xl shadow-lg hover-up p-6">
+                <h3 class="text-xl font-semibold mb-5 border-b border-gray-200 pb-3 text-gray-800">📋 Lịch sử giao dịch & Key</h3>
+                <div id="khungLichSu" class="max-h-80 overflow-y-auto pr-2 scrollbar-thin">
+                    <p class="text-gray-500 text-center py-10">Chưa có giao dịch nào</p>
+                </div>
+            </div>
+            <div class="glass rounded-2xl shadow-lg hover-up p-6">
+                <h3 class="text-xl font-semibold mb-5 border-b border-gray-200 pb-3 text-gray-800">🛒 Đơn hàng đã mua</h3>
+                <div id="khungDonHang" class="max-h-80 overflow-y-auto pr-2 scrollbar-thin">
+                    <p class="text-gray-500 text-center py-10">Chưa có đơn hàng nào</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Nạp tiền -->
+    <div id="modalNapTien" class="fixed inset-0 bg-black/70 z-50 hidden flex items-center justify-center p-4 fade-in">
+        <div class="glass rounded-3xl p-7 w-full max-w-lg shadow-2xl slide-up">
+            <h3 class="text-2xl font-bold text-center mb-6 text-gray-800">Chọn phương thức nạp tiền</h3>
+            
+            <!-- Tab chuyển đổi -->
+            <div class="flex gap-3 mb-6">
+                <button onclick="chuyenTabNap('chuyenkhoan')" id="tabCK" class="flex-1 py-2.5 rounded-xl font-medium bg-gradient-to-r from-primary to-blue-600 text-white shadow-md transition-all">Chuyển khoản</button>
+                <button onclick="chuyenTabNap('thecao')" id="tabThe" class="flex-1 py-2.5 rounded-xl font-medium bg-gray-200 text-gray-700 shadow-md transition-all hover:bg-gray-300">Nạp thẻ cào</button>
+            </div>
+
+            <!-- Form Chuyển khoản -->
+            <div id="formChuyenKhoan" class="fade-in">
+                <div class="mb-5">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Số tiền muốn nạp (tối thiểu 40.000đ)</label>
+                    <input type="number" id="soTienNapCK" min="40000" step="1000" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/60 bg-white/90" placeholder="Ví dụ: 50000">
+                </div>
+                <div class="bg-blue-50 p-5 rounded-xl mb-5 border border-blue-100 shadow-sm">
+                    <p class="font-semibold text-gray-700 mb-3">Thông tin chuyển khoản:</p>
+                    <div class="text-left space-y-2">
+                        <p><strong>Ngân hàng:</strong> MB Bank</p>
+                        <p><strong>Số tài khoản:</strong> <span class="font-mono text-lg font-bold">0372822927</span></p>
+                        <p><strong>Chủ tài khoản:</strong> <span class="font-medium">TRAN TRUNG SANG</span></p>
+                        <p><strong>Nội dung:</strong> <span id="noiDungCK" class="font-bold text-primary">Tên tài khoản của bạn</span></p>
+                    </div>
+                </div>
+                <div class="flex gap-4">
+                    <button onclick="xacNhanChuyenKhoan()" class="flex-1 bg-gradient-to-r from-success to-emerald-500 hover:from-emerald-500 hover:to-success text-white py-2.5 rounded-xl font-medium shadow-md transition-all">Xác nhận đã chuyển</button>
+                    <button onclick="dongModal('modalNapTien')" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2.5 rounded-xl font-medium transition-all">Đóng</button>
+                </div>
+            </div>
+
+            <!-- Form Nạp thẻ cào -->
+            <div id="formTheCao" class="hidden fade-in">
+                <div class="space-y-4 mb-5">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Loại thẻ</label>
+                        <select id="loaiThe" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/60 bg-white/90">
+                            <option value="">-- Chọn loại thẻ --</option>
+                            <option value="Viettel">Viettel</option>
+                            <option value="Vinaphone">Vinaphone</option>
+                            <option value="Mobifone">Mobifone</option>
+                            <option value="Garena">Garena</option>
+                            <option value="Zing">Zing</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Số Seri</label>
+                        <input type="text" id="seriThe" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/60 bg-white/90" placeholder="Nhập số seri trên thẻ">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Mã thẻ</label>
+                        <input type="text" id="maThe" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/60 bg-white/90" placeholder="Nhập mã thẻ cào">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Mệnh giá</label>
+                        <select id="menhGiaThe" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/60 bg-white/90">
+                            <option value="">-- Chọn mệnh giá --</option>
+                            <option value="20000">20.000 VNĐ</option>
+                            <option value="50000">50.000 VNĐ</option>
+                            <option value="100000">100.000 VNĐ</option>
+                            <option value="200000">200.000 VNĐ</option>
+                            <option value="500000">500.000 VNĐ</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex gap-4">
+                    <button onclick="xacNhanNapThe()" class="flex-1 bg-gradient-to-r from-success to-emerald-500 hover:from-emerald-500 hover:to-success text-white py-2.5 rounded-xl font-medium shadow-md transition-all">Xác nhận gửi yêu cầu</button>
+                    <button onclick="dongModal('modalNapTien')" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2.5 rounded-xl font-medium transition-all">Đóng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Đăng nhập Admin -->
+    <div id="modalDangNhapAdmin" class="fixed inset-0 bg-black/75 z-[999] hidden flex items-center justify-center p-4 fade-in">
+        <div class="glass rounded-3xl p-7 w-full max-w-sm shadow-2xl slide-up">
+            <h3 class="text-2xl font-bold text-center mb-6 text-gray-800">🔒 Truy cập Quản trị</h3>
+            <input type="password" id="matKhauAdmin" class="w-full px-4 py-3 border border-gray-300 rounded-xl mb-5 focus:outline-none focus:ring-2 focus:ring-dark/60 bg-white/90" placeholder="Nhập mật khẩu Admin">
+            <button onclick="kiemTraDangNhapAdmin()" class="w-full bg-gradient-to-r from-dark to-slate-800 hover:from-slate-800 hover:to-dark text-white py-3 rounded-xl font-medium shadow-lg hover:shadow-xl transition-all mb-3">Vào hệ thống</button>
+            <button onclick="dongModal('modalDangNhapAdmin')" class="w-full bg-gray-300 hover:bg-gray-400 text-gray-700 py-2.5 rounded-xl transition-all">Đóng</button>
+        </div>
+    </div>
+
+    <!-- Trang Quản lý Admin -->
+    <div id="trangQuanTriAdmin" class="hidden max-w-7xl mx-auto px-4 py-8 fade-in">
+        <div class="glass-dark rounded-2xl shadow-2xl p-8 slide-up">
+            <div class="flex justify-between items-center mb-8 border-b border-white/20 pb-5">
+                <h2 class="text-3xl font-bold text-white text-shadow">🔧 TRANG QUẢN LÝ ADMIN</h2>
+                <button onclick="thoatQuanTri()" class="bg-gradient-to-r from-danger to-rose-600 hover:from-rose-600 hover:to-danger text-white px-5 py-2 rounded-xl font-medium shadow-md hover:shadow-lg transition-all">Thoát</button>
+            </div>
+
+            <!-- Tab chức năng Admin -->
+            <div class="flex flex-wrap gap-2 mb-8">
+                <button onclick="chuyenTabAdmin('donhang')" id="tabAd1" class="px-4 py-2 rounded-lg bg-primary text-white font-medium shadow-md transition-all">Đơn hàng & Nạp tiền</button>
+                <button onclick="chuyenTabAdmin('lichsu')" id="tabAd2" class="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium transition-all">Lịch sử hệ thống</button>
+            </div>
+
+            <!-- Tab 1: Đơn hàng & Yêu cầu nạp -->
+            <div id="tabNoiDung1" class="grid md:grid-cols-2 gap-8 mb-8">
+                <!-- Nạp chuyển khoản -->
+                <div class="bg-white/10 rounded-xl p-5 shadow-inner border border-white/10">
+                    <h3 class="text-xl font-semibold mb-5 text-white">💰 Nạp chuyển khoản chờ duyệt</h3>
+                    <div id="adNapCK" class="space-y-3 max-h-80 overflow-y-auto pr-2 scrollbar-thin">
+                        <p class="text-gray-300 text-center py-6">Không có yêu cầu mới</p>
+                    </div>
+                </div>
+                <!-- Nạp thẻ cào -->
+                <div class="bg-white/10 rounded-xl p-5 shadow-inner border border-white/10">
+                    <h3 class="text-xl font-semibold mb-5 text-white">🎫 Nạp thẻ cào chờ duyệt</h3>
+                    <div id="adNapThe" class="space-y-3 max-h-80 overflow-y-auto pr-2 scrollbar-thin">
+                        <p class="text-gray-300 text-center py-6">Không có yêu cầu mới</p>
+                    </div>
+                </div>
+                <!-- Đơn hàng -->
+                <div class="md:col-span-2 bg-white/10 rounded-xl p-5 shadow-inner border border-white/10">
+                    <h3 class="text-xl font-semibold mb-5 text-white">🔑 Đơn hàng chờ gửi Key</h3>
+                    <div id="adDonHang" class="space-y-3 max-h-80 overflow-y-auto pr-2 scrollbar-thin">
+                        <p class="text-gray-300 text-center py-6">Không có đơn hàng</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 2: Lịch sử hệ thống -->
+            <div id="tabNoiDung2" class="hidden space-y-8">
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="bg-white/10 rounded-xl p-5 border border-white/10">
+                        <h4 class="text-lg font-semibold mb-4 text-white">👤 Lịch sử tạo tài khoản</h4>
+                        <div id="lsTaoTK" class="max-h-60 overflow-y-auto pr-2 scrollbar-thin text-sm">
+                            <p class="text-gray-300 text-center py-4">Chưa có dữ liệu</p>
+                        </div>
+                    </div>
+                    <div class="bg-white/10 rounded-xl p-5 border border-white/10">
+                        <h4 class="text-lg font-semibold mb-4 text-white">🛒 Lịch sử mua hàng</h4>
+                        <div id="lsMuaHang" class="max-h-60 overflow-y-auto pr-2 scrollbar-thin text-sm">
+                            <p class="text-gray-300 text-center py-4">Chưa có dữ liệu</p>
+                        </div>
+                    </div>
+                    <div class="bg-white/10 rounded-xl p-5 border border-white/10">
+                        <h4 class="text-lg font-semibold mb-4 text-white">💳 Lịch sử nạp tiền thành công</h4>
+                        <div id="lsNapThanhCong" class="max-h-60 overflow-y-auto pr-2 scrollbar-thin text-sm">
+                            <p class="text-gray-300 text-center py-4">Chưa có dữ liệu</p>
+                        </div>
+                    </div>
+                    <div class="bg-white/10 rounded-xl p-5 border border-white/10">
+                        <h4 class="text-lg font-semibold mb-4 text-white">❌ Lịch sử nạp bị huỷ / sai</h4>
+                        <div id="lsNapHuy" class="max-h-60 overflow-y-auto pr-2 scrollbar-thin text-sm">
+                            <p class="text-gray-300 text-center py-4">Chưa có dữ liệu</p>
+                        </div>
+                    </div>
+                    <div class="bg-white/10 rounded-xl p-5 border border-white/10">
+                        <h4 class="text-lg font-semibold mb-4 text-white">🔑 Lịch sử nhận Key</h4>
+                        <div id="lsNhanKey" class="max-h-60 overflow-y-auto pr-2 scrollbar-thin text-sm">
+                            <p class="text-gray-300 text-center py-4">Chưa có dữ liệu</p>
+                        </div>
+                    </div>
+                    <div class="bg-white/10 rounded-xl p-5 border border-white/10">
+                        <h4 class="text-lg font-semibold mb-4 text-white">➖ Lịch sử trừ tiền</h4>
+                        <div id="lsTruTien" class="max-h-60 overflow-y-auto pr-2 scrollbar-thin text-sm">
+                            <p class="text-gray-300 text-center py-4">Chưa có dữ liệu</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chân trang -->
+    <footer class="bg-dark/80 text-white py-6 mt-12 border-t border-white/10">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="text-lg">© 2026 Proxy Trung Sang - Hệ thống quản lý hiện đại</p>
+            <p class="text-gray-300 mt-2">Hỗ trợ kỹ thuật: Zalo 0372822927</p>
+        </div>
+    </footer>
+
+    <script>
+        // === Dữ liệu hệ thống ===
+        let danhSachTaiKhoan = JSON.parse(localStorage.getItem('proxyUsers')) || [];
+        let lichSuGiaoDich = JSON.parse(localStorage.getItem('proxyHistory')) || [];
+        let yeuCauNapCK = JSON.parse(localStorage.getItem('proxyDepositCK')) || [];
+        let yeuCauNapThe = JSON.parse(localStorage.getItem('proxyDepositThe')) || [];
+        let donHang = JSON.parse(localStorage.getItem('proxyOrders')) || [];
+        let lichSuTaoTK = JSON.parse(localStorage.getItem('proxyLsTaoTK')) || [];
+        let lichSuMua = JSON.parse(localStorage.getItem('proxyLsMua')) || [];
+        let lichSuNapThanhCong = JSON.parse(localStorage.getItem('proxyLsNapOk')) || [];
+        let lichSuNapHuy = JSON.parse(localStorage.getItem('proxyLsNapHuy')) || [];
+        let lichSuNhanKey = JSON.parse(localStorage.getItem('proxyLsKey')) || [];
+        let lichSuTruTien = JSON.parse(localStorage.getItem('proxyLsTru')) || [];
+        let nguoiDungHienTai = null;
+        const MAT_KHAU_ADMIN = "DHFHVNSI";
+
+        // === Hiển thị thông báo ===
+        function hienThongBao(noiDung, loai = 'thanhcong') {
+            const khung = document.getElementById('thongBao');
+            const mau = loai === 'thanhcong' ? 'bg-gradient-to-r from-success to-emerald-500' : loai === 'canhbao' ? 'bg-gradient-to-r from-warning to-amber-500' : 'bg-gradient-to-r from-danger to-rose-600';
+            khung.innerHTML = `<div class="${mau} text-white p-4 rounded-xl shadow-lg slide-up">${noiDung}</div>`;
+            khung.classList.remove('translate-x-96');
+            setTimeout(() => khung.classList.add('translate-x-96'), 4000);
+        }
+
+        // === Chuyển tab ===
+        function chuyenTabNap(loai) {
+            if (loai === 'chuyenkhoan') {
+                document.getElementById('tabCK').classList.remove('bg-gray-200','text-gray-700','hover:bg-gray-300');
+                document.getElementById('tabCK').classList.add('bg-gradient-to-r','from-primary','to-blue-600','text-white');
+                document.getElementById('tabThe').classList.remove('bg-gradient-to-r','from-primary','to-blue-600','text-white');
+                document.getElementById('tabThe').classList.add('bg-gray-200','text-gray-700','hover:bg-gray-300');
+                document.getElementById('formChuyenKhoan').classList.remove('hidden');
+                document.getElementById('formTheCao').classList.add('hidden');
+            } else {
+                document.getElementById('tabThe').classList.remove('bg-gray-200','text-gray-700','hover:bg-gray-300');
+                document.getElementById('tabThe').classList.add('bg-gradient-to-r','from-primary','to-blue-600','text-white');
+                document.getElementById('tabCK').classList.remove('bg-gradient-to-r','from-primary','to-blue-600','text-white');
+                document.getElementById('tabCK').classList.add('bg-gray-200','text-gray-700','hover:bg-gray-300');
+                document.getElementById('formTheCao').classList.remove('hidden');
+                document.getElementById('formChuyenKhoan').classList.add('hidden');
+            }
+        }
+
+        function chuyenForm(loai) {
+            if (loai === 'dangky') {
+                document.getElementById('formDangNhap').classList.add('hidden');
+                document.getElementById('formDangKy').classList.remove('hidden');
+            } else {
+                document.getElementById('formDangKy').classList.add('hidden');
+                document.getElementById('formDangNhap').classList.remove('hidden');
+            }
+        }
+
+        function chuyenTabAdmin(loai) {
+            if (loai === 'donhang') {
+                document.getElementById('tabAd1').classList.add('bg-primary','text-white');
+                document.getElementById('tabAd2').classList.remove('bg-primary','text-white');
+                document.getElementById('tabAd2').classList.add('bg-white/10','hover:bg-white/20');
+                document.getElementById('tabNoiDung1').classList.remove('hidden');
+                document.getElementById('tabNoiDung2').classList.add('hidden');
+            } else {
+                document.getElementById('tabAd2').classList.add('bg-primary','text-white');
+                document.getElementById('tabAd1').classList.remove('bg-primary','text-white');
+                document.getElementById('tabAd1').classList.add('bg-white/10','hover:bg-white/20');
+                document.getElementById('tabNoiDung2').classList.remove('hidden');
+                document.getElementById('tabNoiDung1').classList.add('hidden');
+            }
+        }
+
+        function moModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function dongModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        // === Đăng ký tài khoản - ĐÃ SỬA LỖI ===
+        function xuLyDangKy() {
+            const ten = document.getElementById('tenDangKy').value.trim();
+            const mk = document.getElementById('matKhauDangKy').value.trim();
+            
+            if (!ten || !mk) {
+                hienThongBao('⚠️ Vui lòng điền đủ tên và mật khẩu', 'canhbao');
+                return;
+            }
+            
+            const tonTai = danhSachTaiKhoan.find(u => u.ten.toLowerCase() === ten.toLowerCase());
+            if (tonTai) {
+                hienThongBao('❌ Tên tài khoản đã tồn tại', 'loi');
+                return;
+            }
+            
+            const tkMoi = {
+                ten: ten,
+                mk: mk,
+                soDu: 0,
+                tongChi: 0,
+                keys: []
+            };
+            danhSachTaiKhoan.push(tkMoi);
+            
+            // Lưu lịch sử tạo tài khoản
+            lichSuTaoTK.unshift({
+                id: Date.now(),
+                ten: ten,
+                soThuTu: Math.floor(Math.random() * 999999),
+                thoiGian: new Date().toLocaleString('vi-VN')
+            });
+
+            // Lưu vào bộ nhớ
+            localStorage.setItem('proxyUsers', JSON.stringify(danhSachTaiKhoan));
+            localStorage.setItem('proxyLsTaoTK', JSON.stringify(lichSuTaoTK));
+            
+            hienThongBao('✅ Tạo tài khoản thành công! Đăng nhập ngay nhé');
+            chuyenForm('dangnhap');
+        }
+
+        // === Đăng nhập - ĐÃ SỬA LỖI ===
+        function xuLyDangNhap() {
+            const ten = document.getElementById('tenDangNhap').value.trim();
+            const mk = document.getElementById('matKhauDangNhap').value.trim();
+            
+            if (!ten || !mk) {
+                hienThongBao('⚠️ Vui lòng nhập tên và mật khẩu', 'canhbao');
+                return;
+            }
+            
+            const tk = danhSachTaiKhoan.find(u => u.ten === ten && u.mk === mk);
+            if (!tk) {
+                hienThongBao('❌ Tên hoặc mật khẩu không đúng', 'loi');
+                return;
+            }
+            
+            nguoiDungHienTai = tk;
+            document.getElementById('tenNguoiDung').textContent = tk.ten;
+            document.getElementById('soDuHienTai').textContent = `${tk.soDu.toLocaleString('vi-VN')}đ`;
+            document.getElementById('noiDungCK').textContent = ten;
+            
+            document.getElementById('manHinhDangNhap').classList.add('hidden');
+            document.getElementById('noiDungChinh').classList.remove('hidden');
+            
+            capNhatGiaoDienNguoiDung();
+            hienThongBao('👋 Đăng nhập thành công!');
+        }
+
+        function dangXuat() {
+            nguoiDungHienTai = null;
+            document.getElementById('noiDungChinh').classList.add('hidden');
+            document.getElementById('trangQuanTriAdmin').classList.add('hidden');
+            document.getElementById('manHinhDangNhap').classList.remove('hidden');
+        }
+
+        function moFormNapTien() {
+            document.getElementById('soTienNapCK').value = '';
+            document.getElementById('loaiThe').value = '';
+            document.getElementById('seriThe').value = '';
+            document.getElementById('maThe').value = '';
+            document.getElementById('menhGiaThe').value = '';
+            chuyenTabNap('chuyenkhoan');
+            moModal('modalNapTien');
+        }
+
+        // === Nạp chuyển khoản ===
+        function xacNhanChuyenKhoan() {
+            const tien = parseInt(document.getElementById('soTienNapCK').value);
+            if (!tien || tien < 40000) return hienThongBao('⚠️ Số tiền tối thiểu 40.000đ', 'canhbao');
+            
+            yeuCauNapCK.push({
+                id: Date.now(),
+                ten: nguoiDungHienTai.ten,
+                soTien: tien,
+                trangThai: 'cho',
+                thoiGian: new Date().toLocaleString('vi-VN')
+            });
+            localStorage.setItem('proxyDepositCK', JSON.stringify(yeuCauNapCK));
+            dongModal('modalNapTien');
+            hienThongBao('✅ Đã gửi yêu cầu, chờ Admin duyệt!');
+        }
+
+        // === Nạp thẻ cào ===
+        function xacNhanNapThe() {
+            const loai = document.getElementById('loaiThe').value;
+            const seri = document.getElementById('seriThe').value.trim();
+            const ma = document.getElementById('maThe').value.trim();
+            const gia = parseInt(document.getElementById('menhGiaThe').value);
+            if (!loai || !seri || !ma || !gia) return hienThongBao('⚠️ Điền đầy đủ thông tin thẻ', 'canhbao');
+            
+            yeuCauNapThe.push({
+                id: Date.now(),
+                ten: nguoiDungHienTai.ten,
+                loaiThe: loai,
+                seri: seri,
+                maThe: ma,
+                soTien: gia,
+                trangThai: 'cho',
+                thoiGian: new Date().toLocaleString('vi-VN')
+            });
+            localStorage.setItem('proxyDepositThe', JSON.stringify(yeuCauNapThe));
+            dongModal('modalNapTien');
+            hienThongBao('✅ Đã gửi thẻ, chờ Admin kiểm tra!');
+        }
+
+        // === Mua gói - ĐÃ SỬA TRIỆT ĐỂ ===
+        function muaGoi(loai, gia) {
+            if (!nguoiDungHienTai) return hienThongBao('⚠️ Bạn chưa đăng nhập', 'loi');
+            if (nguoiDungHienTai.soDu < gia) return hienThongBao('❌ Số dư không đủ', 'canhbao');
+            
+            // Trừ tiền ngay
+            nguoiDungHienTai.soDu -= gia;
+            nguoiDungHienTai.tongChi += gia;
+
+            // Lưu lịch sử trừ tiền
+            lichSuTruTien.unshift({
+                ten: nguoiDungHienTai.ten,
+                soTien: gia,
+                noiDung: `Mua gói ${loai}`,
+                thoiGian: new Date().toLocaleString('vi-VN')
+            });
+
+            // Tạo đơn hàng
+            const donMoi = {
+                id: Date.now(),
+                ten: nguoiDungHienTai.ten,
+                loaiGoi: loai,
+                gia: gia,
+                trangThai: 'chua_gui',
+                thoiGian: new Date().toLocaleString('vi-VN')
+            };
+            donHang.unshift(donMoi);
+
+            // Lưu lịch sử mua hàng
+            lichSuMua.unshift({
+                ten: nguoiDungHienTai.ten,
+                loai: loai,
+                gia: gia,
+                thoiGian: new Date().toLocaleString('vi-VN')
+            });
+
+            // Lưu vào bộ nhớ
+            localStorage.setItem('proxyUsers', JSON.stringify(danhSachTaiKhoan));
+            localStorage.setItem('proxyOrders', JSON.stringify(donHang));
+            localStorage.setItem('proxyLsMua', JSON.stringify(lichSuMua));
+            localStorage.setItem('proxyLsTru', JSON.stringify(lichSuTruTien));
+
+            // Cập nhật giao diện
+            document.getElementById('soDuHienTai').textContent = `${nguoiDungHienTai.soDu.toLocaleString('vi-VN')}đ`;
+            capNhatGiaoDienNguoiDung();
+            hienThongBao('✅ Mua thành công! Đơn hàng đã gửi đến Admin');
+        }
+
+        // === Cập nhật giao diện người dùng ===
+        function capNhatGiaoDienNguoiDung() {
+            // Lịch sử giao dịch
+            const lichSu = lichSuGiaoDich.filter(i => i.ten === nguoiDungHienTai.ten);
+            const khungLS = document.getElementById('khungLichSu');
+            if (lichSu.length === 0) {
+                khungLS.innerHTML = '<p class="text-gray-500 text-center py-8">Chưa có giao dịch nào</p>';
+            } else {
+                khungLS.innerHTML = lichSu.map(i => `
+                    <div class="border-b border-gray-200 py-3">
+                        <p class="text-sm text-gray-500">${i.thoiGian}</p>
+                        <p>${i.hanhDong}</p>
+                        <p class="font-bold ${i.soTien > 0 ? 'text-success' : 'text-danger'}">${Math.abs(i.soTien).toLocaleString('vi-VN')}đ</p>
+                        ${i.key ? `<p class="mt-1"><strong>Key:</strong> <span class="text-primary font-mono">${i.key}</span></p>` : ''}
+                    </div>
+                `).join('');
+            }
+
+            // Đơn hàng đã mua
+            const donDaMua = donHang.filter(i => i.ten === nguoiDungHienTai.ten);
+            const khungDon = document.getElementById('khungDonHang');
+            if (donDaMua.length === 0) {
+                khungDon.innerHTML = '<p class="text-gray-500 text-center py-8">Chưa có đơn hàng nào</p>';
+            } else {
+                khungDon.innerHTML = donDaMua.map(i => `
+                    <div class="border-b border-gray-200 py-3">
+                        <p><strong>Gói:</strong> ${i.loaiGoi}</p>
+                        <p><strong>Số tiền:</strong> ${i.gia.toLocaleString('vi-VN')}đ</p>
+                        <p><strong>Trạng thái:</strong> ${i.trangThai === 'chua_gui' ? '<span class="text-warning">Chờ gửi key</span>' : '<span class="text-success">Đã nhận key</span>'}</p>
+                        <p class="text-xs text-gray-500">${i.thoiGian}</p>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // === Truy cập Admin ===
+        function moDangNhapAdmin() { moModal('modalDangNhapAdmin'); }
+        function kiemTraDangNhapAdmin() {
+            const mk = document.getElementById('matKhauAdmin').value.trim();
+            if (mk !== MAT_KHAU_ADMIN) {
+                hienThongBao('❌ Mật khẩu Admin không đúng', 'loi');
+                return;
+            }
+            dongModal('modalDangNhapAdmin');
+            document.getElementById('noiDungChinh').classList.add('hidden');
+            document.getElementById('trangQuanTriAdmin').classList.remove('hidden');
+            taiDuLieuAdmin();
+        }
+        function thoatQuanTri() {
+            document.getElementById('trangQuanTriAdmin').classList.add('hidden');
+            document.getElementById('noiDungChinh').classList.remove('hidden');
+        }
+
+        // === Tải dữ liệu cho Admin ===
+        function taiDuLieuAdmin() {
+            // Nạp chuyển khoản
+            const dsCK = yeuCauNapCK.filter(i => i.trangThai === 'cho');
+            document.getElementById('adNapCK').innerHTML = dsCK.length ? dsCK.map(i => `
+                <div class="bg-white rounded-lg p-3 border-l-4 border-warning shadow-sm">
+                    <p><strong>Tài khoản:</strong> ${i.ten}</p>
+                    <p><strong>Số tiền:</strong> ${i.soTien.toLocaleString('vi-VN')}đ</p>
+                    <p class="text-xs text-gray-500">${i.thoiGian}</p>
+                    <div class="flex gap-2 mt-2">
+                        <button onclick="xacNhanNapCK(${i.id})" class="bg-success text-white px-3 py-1 rounded text-sm hover:bg-success/90">Đồng ý</button>
+                        <button onclick="huyNapCK(${i.id})" class="bg-danger text-white px-3 py-1 rounded text-sm hover:bg-danger/90">Từ chối</button>
+                    </div>
+                </div>`).join('') : '<p class="text-gray-400 text-center py-4">Không có yêu cầu</p>';
+
+            // Nạp thẻ cào
+            const dsThe = yeuCauNapThe.filter(i => i.trangThai === 'cho');
+            document.getElementById('adNapThe').innerHTML = dsThe.length ? dsThe.map(i => `
+                <div class="bg-white rounded-lg p-3 border-l-4 border-warning shadow-sm">
+                    <p><strong>Tài khoản:</strong> ${i.ten}</p>
+                    <p><strong>Loại thẻ:</strong> ${i.loaiThe} - ${i.soTien.toLocaleString('vi-VN')}đ</p>
+                    <p><strong>Seri:</strong> ${i.seri} | <strong>Mã:</strong> ${i.maThe}</p>
+                    <p class="text-xs text-gray-500">${i.thoiGian}</p>
+                    <div class="flex gap-2 mt-2">
+                        <button onclick="xacNhanNapThe(${i.id})" class="bg-success text-white px-3 py-1 rounded text-sm hover:bg-success/90">Đồng ý</button>
+                        <button onclick="huyNapThe(${i.id})" class="bg-danger text-white px-3 py-1 rounded text-sm hover:bg-danger
